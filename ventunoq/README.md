@@ -19,8 +19,9 @@ Native ARM64 build configuration, patches, and runtime scripts tailored specific
    - Constant-folds `__pagesize` (`0x1000`), `__pagemask`, `__pageshift`, and `__cachelinesize` (`64`) on Ventuno Q's 4 KB kernel.
 4. **Native Wayland & Lean Release Configuration**:
    - Pure Wayland build (`-DX11_API=OFF -DWAYLAND_API=ON`, `VK_PRESENT_MODE_MAILBOX_KHR`), `ENABLE_GS_DEBUG_LABELS=OFF`, `ENABLE_RECOMPILER_TEST_HOOKS=OFF`, and `ENABLE_MOBILE_GAMEDB_OVERLAY=ON`.
-5. **3-Cluster Core Pinning & Clock Control**:
-   - Uses kernel `cpu_capacity` (`CPU 2–3: 1024`, `CPU 0–1: 915`, `CPU 4–7: 446`) so EE/VU1/GS run on Cortex-A78C big cores (`2, 3, 0, 1`) and IOP/background tasks stay on Cortex-A55 (`4–7`).
+5. **3-Cluster Core Pinning, Pipelined GS Split & Clock Control**:
+   - Uses kernel `cpu_capacity` (`CPU 2–3: 1024`, `CPU 0–1: 915`, `CPU 4–7: 446`) and unified L3 cache (`CPU 0–3`) to place **EE on CPU 2 (2.36 GHz)**, **GS Front on CPU 3 (2.36 GHz)**, **GS Back on CPU 1 (2.11 GHz)**, **VU1 (MTVU) on CPU 0 (2.11 GHz)**, and **IOP/background tasks on A55 (CPU 4–7)**.
+   - Updates `IopThread::GsSplitFits` so Ventuno Q's 4 Cortex-A78C cores + 4 A55 cores allow pipelined GS multi-threading (`GSBackThreadMode = 1`).
    - Includes `boost_ventunoq.sh` for optional `performance` governor lock on CPU (2.36 GHz) and Adreno 623 GPU (877 MHz).
 
 ## Quick Build Guide (Ubuntu 24.04 on Ventuno Q)

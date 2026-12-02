@@ -75,8 +75,16 @@ bool IopThread::OrderedPinAllowed(u64 performance_mask, bool mtvu)
 
 bool IopThread::GsSplitFits(u32 performance_cores, u32 processors, bool iop_thread_threaded)
 {
+#ifdef VENTUNO_Q_NATIVE
+	// On Ventuno Q (4x Cortex-A78C sharing L3 + 4x Cortex-A55), the concurrent IOP thread
+	// is confined to the A55 cluster via SlowCoresMask, leaving all 4 A78C cores for
+	// EE, GS Front, GS Back, and VU1 (MTVU).
+	(void)iop_thread_threaded;
+	return performance_cores >= 4 && performance_cores < processors;
+#else
 	const u32 needed = 4 + (iop_thread_threaded ? 1 : 0);
 	return performance_cores >= needed && performance_cores < processors;
+#endif
 }
 
 u64 IopThread::SlowCoresMask(u64 performance_mask, u64 all_mask, bool concurrent)
@@ -124,9 +132,18 @@ IopThread::RankPlan IopThread::PlanRanks(int affinity_mode, bool mtvu, bool iop_
 IopThread::OrderedPlan IopThread::PlanOrdered(size_t list_size, bool mtvu, bool iop_thread)
 {
 	OrderedPlan plan;
+#ifdef VENTUNO_Q_NATIVE
+	// Ventuno Q has two 2.36 GHz A78C cores (CPU 2, 3) and two 2.11 GHz A78C cores (CPU 0, 1)
+	// sharing L3. Give the two 2.36 GHz prime cores to EE and GS (the two heaviest threads on
+	// Adreno Turnip), and place VU1 (MTVU) and GS Back on the 2.11 GHz A78C pair.
+	plan.ee = 0;
+	plan.gs = 1;
+	plan.vu = mtvu ? 2 : 1;
+#else
 	plan.ee = 0;
 	plan.vu = 1;
 	plan.gs = mtvu ? 2 : 1; // without MTVU the GS takes the VU thread's slot
+#endif
 
 	const u32 used = mtvu ? 3 : 2;
 	plan.iop = (iop_thread && list_size > used) ? static_cast<int>(used) : -1;
