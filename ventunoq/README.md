@@ -54,10 +54,26 @@ sudo apt update && sudo apt install -y \
 Installs into `$HOME/armsx2-deps` by default (override with `./ventunoq/build_deps.sh /custom/path`).
 
 ### 3. Build ARMSX2 natively for Ventuno Q
+Standard ThinLTO build:
 ```bash
 ./ventunoq/build_ventunoq.sh
 ```
 Outputs `build-ventunoq/bin/armsx2-qt` and `build-ventunoq/bin/armsx2-driverdiag`.
+
+Optional **PGO + ThinLTO** build (for maximum Cortex-A78C instruction cache & branch optimization across all PS2 games):
+```bash
+# Stage 1: build instrumented binary
+./ventunoq/build_ventunoq.sh --pgo-gen
+
+# Collect profile by playing 1–3 minutes of representative PS2 gameplay, then exit cleanly:
+LLVM_PROFILE_FILE="$PWD/pgo-profiles/ventunoq_%p_%m.profraw" \
+  ARMSX2_BIN="$PWD/build-pgo-gen/bin/armsx2-qt" \
+  ./ventunoq/run_armsx2.sh /path/to/game.chd
+
+# Merge profile and build Stage 2 (PGO + ThinLTO):
+llvm-profdata merge -output=pgo-profiles/ventunoq.profdata pgo-profiles/*.profraw
+./ventunoq/build_ventunoq.sh --pgo-use=pgo-profiles/ventunoq.profdata
+```
 
 ### 4. Run & Optional Auto-Boost
 ```bash
@@ -100,6 +116,7 @@ iopThread = true
 Backend = SDL
 BufferMS = 60
 OutputLatencyMS = 30
+StretchUseQuickSeek = true
 ```
 
 ## License

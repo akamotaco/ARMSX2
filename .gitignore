@@ -168,3 +168,6 @@ platforms/android/.kotlin/
 **/discord_partner_sdk.aar
 **/discord_partner_sdk.jar
 platforms/android/app/src/main/cpp/3rdparty/discord/include/
+
+# Ventuno Q PGO profiles
+pgo-profiles/
