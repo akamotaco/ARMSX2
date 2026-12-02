@@ -8,6 +8,15 @@ set -euo pipefail
 
 cmd="${1:-status}"
 
+summary_line() {
+    local p0 p2 p4 gpu
+    p0="$(cat /sys/devices/system/cpu/cpufreq/policy0/scaling_governor 2>/dev/null || echo '?')@$(awk '{printf "%.0f", $1/1000}' /sys/devices/system/cpu/cpufreq/policy0/scaling_cur_freq 2>/dev/null || echo '?')MHz"
+    p2="$(cat /sys/devices/system/cpu/cpufreq/policy2/scaling_governor 2>/dev/null || echo '?')@$(awk '{printf "%.0f", $1/1000}' /sys/devices/system/cpu/cpufreq/policy2/scaling_cur_freq 2>/dev/null || echo '?')MHz"
+    p4="$(cat /sys/devices/system/cpu/cpufreq/policy4/scaling_governor 2>/dev/null || echo '?')@$(awk '{printf "%.0f", $1/1000}' /sys/devices/system/cpu/cpufreq/policy4/scaling_cur_freq 2>/dev/null || echo '?')MHz"
+    gpu="$(cat /sys/class/devfreq/3d00000.gpu/governor 2>/dev/null || echo '?')@$(awk '{printf "%.0f", $1/1000000}' /sys/class/devfreq/3d00000.gpu/cur_freq 2>/dev/null || echo '?')MHz"
+    echo "CPU0-1=$p0 CPU2-3=$p2 CPU4-7=$p4 GPU=$gpu"
+}
+
 show_status() {
     echo "=== Ventuno Q CPU Clocks & Governors ==="
     for p in /sys/devices/system/cpu/cpufreq/policy*; do
@@ -48,22 +57,23 @@ case "$cmd" in
         if [[ -w /sys/class/devfreq/3d00000.gpu/governor ]]; then
             echo performance > /sys/class/devfreq/3d00000.gpu/governor
         fi
-        echo "[Ventuno Q] Performance mode enabled"
-        show_status
+        echo "[Ventuno Q Boost] ON  ($(summary_line))"
         ;;
     off|OFF)
         echo schedutil > /sys/devices/system/cpu/cpufreq/policy0/scaling_governor 2>/dev/null || true
         echo ondemand  > /sys/devices/system/cpu/cpufreq/policy2/scaling_governor 2>/dev/null || true
         echo schedutil > /sys/devices/system/cpu/cpufreq/policy4/scaling_governor 2>/dev/null || true
         echo simple_ondemand > /sys/class/devfreq/3d00000.gpu/governor 2>/dev/null || true
-        echo "[Ventuno Q] Default governors restored"
-        show_status
+        echo "[Ventuno Q Boost] OFF ($(summary_line))"
+        ;;
+    summary)
+        summary_line
         ;;
     status)
         show_status
         ;;
     *)
-        echo "Usage: $0 [on|off|status]"
+        echo "Usage: $0 [on|off|status|summary]"
         exit 1
         ;;
 esac

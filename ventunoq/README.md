@@ -59,16 +59,47 @@ Installs into `$HOME/armsx2-deps` by default (override with `./ventunoq/build_de
 ```
 Outputs `build-ventunoq/bin/armsx2-qt` and `build-ventunoq/bin/armsx2-driverdiag`.
 
-### 4. Run & Boost
+### 4. Run & Optional Auto-Boost
 ```bash
-./ventunoq/run_armsx2.sh                       # Open ARMSX2 GUI
-./ventunoq/run_armsx2.sh /path/to/game.chd     # Launch a game directly
-./ventunoq/run_armsx2.sh -fullscreen /path/to/game.chd
+./ventunoq/run_armsx2.sh                           # Open ARMSX2 GUI (default governors)
+./ventunoq/run_armsx2.sh /path/to/game.chd         # Launch a game directly
+./ventunoq/run_armsx2.sh --boost /path/to/game.chd # Auto-boost ON -> OFF on exit (uses sudo)
+./ventunoq/run_armsx2.sh --boost -fullscreen /path/to/game.chd
+```
 
-# Optional: lock CPU & Adreno 623 GPU to max performance during gameplay
+> **Tip (if frames stutter):** Ventuno Q's default Adreno 623 `simple_ondemand` governor frequently drops between `877 MHz` and `479 MHz`. Passing `--boost` prompts for `sudo` (or `pkexec` in GUI) to lock CPU (`2.36/2.11/1.96 GHz`) + GPU (`877 MHz`) before launch, runs ARMSX2 itself as your normal user, automatically restores default governors on exit, and logs all state changes to `~/.config/ARMSX2/logs/ventunoq_boost.log`.
+
+Manual boost / thermal status check:
+```bash
 sudo ./ventunoq/boost_ventunoq.sh on
 sudo ./ventunoq/boost_ventunoq.sh off
 ./ventunoq/boost_ventunoq.sh status
+```
+
+Recommended `~/.config/ARMSX2/inis/PCSX2.ini` settings for Ventuno Q:
+```ini
+[EmuCore]
+EnableThreadPinning = true
+
+[EmuCore/GS]
+Renderer = 14
+GSBackThreadMode = 1
+HWDownloadMode = 2
+accurate_blending_unit = 0
+TexturePreloading = 2
+VsyncQueueSize = 2
+
+[EmuCore/Speedhacks]
+vuThread = true
+vu1Instant = true
+IntcStat = true
+WaitLoop = true
+iopThread = true
+
+[SPU2/Output]
+Backend = SDL
+BufferMS = 60
+OutputLatencyMS = 30
 ```
 
 ## License
