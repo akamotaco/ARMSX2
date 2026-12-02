@@ -9,9 +9,10 @@ Native ARM64 build configuration, patches, and runtime scripts tailored specific
 
 ## Ventuno Q Optimizations Included
 
-1. **Adreno 623 GPU Profile** (`pcsx2/GS/Renderers/Common/GSGPUProfileAdreno.cpp`):
+1. **Adreno 623 GPU Profile & Declared Feedback Loop** (`pcsx2/GS/Renderers/Common/GSGPUProfileAdreno.cpp`, `GSGPUDriverProfile.cpp`):
    - Registers Adreno 623 (`0x06020300`) explicitly instead of falling back to the constrained low-RAM Adreno 6xx profile (`T(96, 8, 6)`).
    - Enables `prefer_new_textures = true`, `constrained = false`, and 160-entry target/texture pools to prevent unnecessary Vulkan render-pass restarts on Adreno TBDR.
+   - Enables `PrefersDeclaredLoopWithBarriers` on Adreno 623 + Mesa Turnip 25.2.8 so self-read draws run in-pass with per-draw barriers instead of cloning render targets on GSB.
 2. **Native Cortex-A78C ISA + Inline LSE + ThinLTO**:
    - Compiles with `-mcpu=cortex-a78 -march=armv8.2-a+crypto+dotprod+fp16+rcpc+lse -O3` and Clang 18 + LLD ThinLTO.
    - Emits inline LSE atomics (`casal`, `ldaddal`), FP16, DotProd, and LRCPC (all supported across every core on QCS8300), replacing the generic ARMv8.0-A `-moutline-atomics` AppImage baseline.
@@ -20,7 +21,7 @@ Native ARM64 build configuration, patches, and runtime scripts tailored specific
 4. **Native Wayland & Lean Release Configuration**:
    - Pure Wayland build (`-DX11_API=OFF -DWAYLAND_API=ON`, `VK_PRESENT_MODE_MAILBOX_KHR`), `ENABLE_GS_DEBUG_LABELS=OFF`, `ENABLE_RECOMPILER_TEST_HOOKS=OFF`, and `ENABLE_MOBILE_GAMEDB_OVERLAY=ON`.
 5. **3-Cluster Core Pinning, Pipelined GS Split & Clock Control**:
-   - Uses kernel `cpu_capacity` (`CPU 2–3: 1024`, `CPU 0–1: 915`, `CPU 4–7: 446`) and unified L3 cache (`CPU 0–3`) to place **EE on CPU 2 (2.36 GHz)**, **GS Front on CPU 3 (2.36 GHz)**, **GS Back on CPU 1 (2.11 GHz)**, **VU1 (MTVU) on CPU 0 (2.11 GHz)**, and **IOP/background tasks on A55 (CPU 4–7)**.
+   - Uses kernel `cpu_capacity` (`CPU 2–3: 1024`, `CPU 0–1: 915`, `CPU 4–7: 446`) and unified L3 cache (`CPU 0–3`) to place **EE on CPU 2 (2.36 GHz)**, **GS Back (GSB) on CPU 3 (2.36 GHz)**, **GS Front on CPU 0 (2.11 GHz)**, **VU1 (MTVU) on CPU 1 (2.11 GHz)**, and **IOP/background tasks on A55 (CPU 4–7)**.
    - Updates `IopThread::GsSplitFits` so Ventuno Q's 4 Cortex-A78C cores + 4 A55 cores allow pipelined GS multi-threading (`GSBackThreadMode = 1`).
    - Includes `boost_ventunoq.sh` for optional `performance` governor lock on CPU (2.36 GHz) and Adreno 623 GPU (877 MHz).
 

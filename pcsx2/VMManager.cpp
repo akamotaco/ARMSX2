@@ -5619,9 +5619,22 @@ void VMManager::SetEmuThreadAffinities()
 	// steal vu's thread if mtvu is off; the IOP thread, when it runs beside the EE, takes the next slot
 	// An IOP thread bound for the slow cores takes no slot from this list, which is fastest first.
 	const IopThread::OrderedPlan plan = IopThread::PlanOrdered(s_processor_list.size(), mtvu, iop_thread && GetIopThreadOutsideTierMask() == 0);
-	const u32 ee_index = s_processor_list[plan.ee];
-	const u32 vu_index = s_processor_list[plan.vu];
-	const u32 gs_index = s_processor_list[plan.gs];
+	u32 ee_index = s_processor_list[plan.ee];
+	u32 vu_index = s_processor_list[plan.vu];
+	u32 gs_index = s_processor_list[plan.gs];
+	u64 ventuno_gs_back_affinity = 0;
+#ifdef VENTUNO_Q_NATIVE
+	// When pipelined GS Back-Thread is enabled on Ventuno Q (2x 2.36 GHz + 2x 2.11 GHz A78C
+	// sharing unified L3), GSB (Vulkan submission & Turnip driver) is heavier than GS Front.
+	// Give the two 2.36 GHz prime cores to EE and GS Back, and the 2.11 GHz pair to GS Front and VU1.
+	if (EmuConfig.GS.BackThread && s_processor_list.size() >= 4)
+	{
+		ee_index = s_processor_list[0];
+		ventuno_gs_back_affinity = static_cast<u64>(1) << s_processor_list[1];
+		gs_index = s_processor_list[2];
+		vu_index = mtvu ? s_processor_list[3] : s_processor_list[2];
+	}
+#endif
 	INFO_LOG("Processor order assignment: EE={}, VU={}, GS={}", ee_index, vu_index, gs_index);
 
 	const u64 ee_affinity = static_cast<u64>(1) << ee_index;
@@ -5657,7 +5670,7 @@ void VMManager::SetEmuThreadAffinities()
 
 	const u64 occupied = ee_affinity | gs_affinity | iop_affinity | (mtvu ? (static_cast<u64>(1) << vu_index) : 0);
 #if defined(__linux__) || defined(_WIN32)
-	const u64 gs_back_affinity = ChooseGSBackThreadAffinity(gs_affinity, occupied);
+	const u64 gs_back_affinity = ventuno_gs_back_affinity ? ventuno_gs_back_affinity : ChooseGSBackThreadAffinity(gs_affinity, occupied);
 #else
 	const u64 gs_back_affinity = 0; // No topology here (Darwin cannot pin threads anyway).
 #endif

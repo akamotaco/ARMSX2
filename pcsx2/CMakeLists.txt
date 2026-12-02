@@ -2348,5 +2348,5 @@ source_group(Resources/Recording FILES ${pcsx2RecordingVirtualPadResources})
 source_group(Resources REGULAR_EXPRESSION ${CMAKE_CURRENT_BINARY_DIR}/*)
 
 if(VENTUNO_Q_NATIVE)
-	set_source_files_properties(IopThread/IopPlacement.cpp PROPERTIES COMPILE_DEFINITIONS "VENTUNO_Q_NATIVE=1")
+	set_source_files_properties(IopThread/IopPlacement.cpp VMManager.cpp PROPERTIES COMPILE_DEFINITIONS "VENTUNO_Q_NATIVE=1")
 endif()

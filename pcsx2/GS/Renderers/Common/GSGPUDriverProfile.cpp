@@ -352,6 +352,9 @@ static constexpr bool PrefersDeclaredLoopWithBarriers(MobileGpuArchitecture arch
 {
 	switch (architecture)
 	{
+		// Arduino Ventuno Q (Adreno 623 + Mesa Turnip 25.2.8): use declared feedback loop with
+		// per-draw barriers to avoid costly render-target copies & render-pass restarts on GSB.
+		case MobileGpuArchitecture::Adreno6xx: return model == 623;
 		case MobileGpuArchitecture::Adreno7xx: return model >= 730 || model == 722;
 		case MobileGpuArchitecture::Adreno8xx: return true;
 		default: return false;
