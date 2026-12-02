@@ -66,8 +66,6 @@ endif()
 # gsrunner
 if(ENABLE_GSRUNNER)
 	add_subdirectory(pcsx2-gsrunner)
-else()
-	add_subdirectory(pcsx2-gsrunner EXCLUDE_FROM_ALL)
 endif()
 
 # armsx2-driverdiag: the driver report as a command-line tool, for Linux and Android devices.

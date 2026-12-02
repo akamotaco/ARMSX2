@@ -407,6 +407,19 @@ void Common::DetachMousePositionCb()
 		mouseThread.join();
 	}
 }
+#else // !X11_API (Wayland-only)
+void Common::SetMousePosition(int x, int y)
+{
+}
+
+bool Common::AttachMousePositionCb(std::function<void(int, int)> cb)
+{
+	return false;
+}
+
+void Common::DetachMousePositionCb()
+{
+}
 #endif // X11_API
 
 #else // __ANDROID__

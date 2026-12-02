@@ -25,7 +25,7 @@ constexpr MobileGsTuning T(u32 pool, u32 target_age, u32 texture_age, bool prefe
 
 // Renderer names are stable (for example "Adreno (TM) 740"), while Snapdragon product names are not.
 // Keep one entry per shipping renderer model so adjacent parts are not silently treated as equivalent.
-static constexpr std::array<AdrenoSpec, 53> s_adreno_specs = {{
+static constexpr std::array<AdrenoSpec, 54> s_adreno_specs = {{
 	{200, 0, MobileGpuArchitecture::Adreno2xx, T(48, 4, 4)},
 	{203, 0, MobileGpuArchitecture::Adreno2xx, T(48, 4, 4)},
 	{205, 0, MobileGpuArchitecture::Adreno2xx, T(48, 4, 4)},
@@ -62,6 +62,9 @@ static constexpr std::array<AdrenoSpec, 53> s_adreno_specs = {{
 	{619, 'l', MobileGpuArchitecture::Adreno6xx, T(88, 7, 6)},
 	{619, 0, MobileGpuArchitecture::Adreno6xx, T(96, 8, 6)},
 	{620, 0, MobileGpuArchitecture::Adreno6xx, T(112, 8, 7)},
+	// Qualcomm QCS8300 / Ventuno Q (Adreno 623 @ 877 MHz, 16 GB RAM, Mesa Turnip):
+	// Unconstrained pool with prefer_new_textures=true avoids Vulkan render-pass restarts.
+	{623, 0, MobileGpuArchitecture::Adreno6xx, T(160, 12, 8, true)},
 	{630, 0, MobileGpuArchitecture::Adreno6xx, T(128, 9, 7, true)},
 	{640, 0, MobileGpuArchitecture::Adreno6xx, T(140, 10, 8, true)},
 	{642, 'l', MobileGpuArchitecture::Adreno6xx, T(112, 8, 7)},

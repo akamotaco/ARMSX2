@@ -177,9 +177,15 @@ elseif("${CMAKE_SYSTEM_PROCESSOR}" STREQUAL "arm64" OR "${CMAKE_SYSTEM_PROCESSOR
 	# 4K, 16K and 64K kernels. The cache line size only pads structures that two
 	# threads write (alignas), and 128 also keeps them apart on 64-byte cores, so
 	# it is fixed rather than taken from the build machine, as on Windows below.
+	option(VENTUNO_Q_NATIVE "Optimize host page size (4KB) and cache line size (64B) for Ventuno Q" OFF)
 	if(LINUX)
-		add_link_options("LINKER:-z,max-page-size=65536")
-		list(APPEND PCSX2_DEFS OVERRIDE_HOST_CACHE_LINE_SIZE=128)
+		if(VENTUNO_Q_NATIVE)
+			message(STATUS "Ventuno Q native mode: 4KB page size, 64B cache line size.")
+			list(APPEND PCSX2_DEFS OVERRIDE_HOST_PAGE_SIZE=0x1000 OVERRIDE_HOST_CACHE_LINE_SIZE=64)
+		else()
+			add_link_options("LINKER:-z,max-page-size=65536")
+			list(APPEND PCSX2_DEFS OVERRIDE_HOST_CACHE_LINE_SIZE=128)
+		endif()
 	endif()
 
 	# Android is neither LINUX nor WIN32 to CMake. Like Linux, it reads the host
